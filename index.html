@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #1a0f0a; color: #fff; padding: 12px; }
-    .container { max-width: 760px; margin: 0 auto; }
+    .container { max-width: 920px; margin: 0 auto; }
     h1 { text-align: center; color: #ffd54f; margin: 6px 0 14px; text-transform: uppercase; letter-spacing: 1px; }
     .card { background: #2b1a12; border: 1px solid #5c3a28; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
     input, select, button { padding: 10px 14px; border-radius: 8px; border: none; font-size: 15px; }
@@ -24,13 +24,15 @@
     .rao-box { text-align: center; font-style: italic; color: #ffe082; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; min-height: 38px; font-size: 15px; }
     .called-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 105px; overflow-y: auto; margin-top: 10px; }
     .ball { width: 32px; height: 32px; border-radius: 50%; background: #ffd54f; color: #111; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; }
-    .ticket-wrapper { padding: 10px; border-radius: 10px; color: #111; margin-top: 12px; }
-    .ticket-label { font-weight: 800; font-size: 13px; margin-bottom: 6px; text-transform: uppercase; opacity: 0.8; }
-    .board { background: rgba(255,255,255,0.93); border: 2px solid #222; margin-bottom: 8px; }
+      #ticketsListContainer { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-top: 12px; }
+    .ticket-wrapper { padding: 10px 8px; border-radius: 6px; color: #111; border: 2px solid #222; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+    .ticket-label { font-weight: 900; font-size: 13px; margin-bottom: 6px; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+    .board { border: 2px solid #111; margin-bottom: 10px; background: transparent; }
+    .board:last-child { margin-bottom: 0; }
     .row { display: grid; grid-template-columns: repeat(9, 1fr); }
-    .cell { border: 1px solid #666; height: 38px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; cursor: pointer; user-select: none; }
-    .cell.empty { background: rgba(0,0,0,0.08); cursor: default; }
-    .cell.marked { background: #d32f2f; color: #fff; border-radius: 50%; transform: scale(0.88); }
+    .cell { border: 1px solid #222; height: 48px; background: #fff; color: #111; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 21px; letter-spacing: -0.5px; cursor: pointer; user-select: none; }
+    .cell.empty { background: transparent; cursor: default; }
+    .cell.marked { background: #d32f2f; color: #fff; border-radius: 50%; transform: scale(0.86); box-shadow: 0 0 0 3px #fff inset; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; background: #444; margin: 2px; font-weight: 600; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
     .toggle-btn { background: #3e2723; color: #ffd54f; border: 1px solid #ffd54f; padding: 6px 10px; font-size: 13px; }
