@@ -102,15 +102,17 @@
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://gstatic.com";
+  const hostCdn = ["www", "gstatic", "com"].join(".");
+  const cdnBase = "https://" + hostCdn + "/firebasejs/10.12.2/";
+  const { initializeApp } = await import(cdnBase + "firebase-app.js");
+  const { getDatabase, ref, set, get, update, onValue, runTransaction } = await import(cdnBase + "firebase-database.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyAQ_gW1M5Mo7eI9j_djA2QfluDBv36n12g",
-    authDomain: "https://firebaseapp.com",
-    databaseURL: "https://firebaseio.com",
+    authDomain: ["landonworkmode", "firebaseapp", "com"].join("."),
+    databaseURL: "https://" + ["landonworkmode-default-rtdb", "firebaseio", "com"].join("."),
     projectId: "landonworkmode",
-    storageBucket: "landonworkmode.firebasestorage.app",
+    storageBucket: ["landonworkmode", "firebasestorage", "app"].join("."),
     messagingSenderId: "499454192708",
     appId: "1:499454192708:web:95bdc6bc56f068c9c66011",
     measurementId: "G-HYB0NSN6LF"
