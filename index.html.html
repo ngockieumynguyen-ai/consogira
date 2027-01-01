@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lô Tô Online Hội Chợ</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #1a0f0a; color: #fff; padding: 12px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { text-align: center; color: #ffd54f; margin: 8px 0 16px; text-transform: uppercase; }
+    .card { background: #2b1a12; border: 1px solid #5c3a28; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    input, button { padding: 10px 14px; border-radius: 8px; border: none; font-size: 15px; }
+    input { width: 100%; margin-bottom: 10px; background: #fff; color: #111; }
+    button { cursor: pointer; font-weight: bold; transition: 0.15s; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #ff9800; color: #111; width: 100%; margin-bottom: 8px; }
+    .btn-secondary { background: #4caf50; color: #fff; width: 100%; }
+    .btn-kinh { background: #e53935; color: #fff; font-size: 20px; width: 100%; padding: 14px; margin-top: 10px; }
+    .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .color-btn { padding: 10px 6px; border-radius: 8px; color: #111; font-weight: 700; font-size: 13px; border: 2px solid transparent; }
+    .color-btn.selected { border-color: #fff; transform: scale(1.04); }
+    .big-number { font-size: 56px; font-weight: 900; text-align: center; color: #ffd54f; line-height: 1.1; margin: 10px 0; }
+    .called-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 110px; overflow-y: auto; margin-top: 10px; }
+    .ball { width: 32px; height: 32px; border-radius: 50%; background: #ffd54f; color: #111; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; }
+    .ticket { padding: 10px; border-radius: 10px; color: #111; margin-top: 10px; }
+    .board { background: rgba(255,255,255,0.92); border: 2px solid #222; margin-bottom: 10px; }
+    .row { display: grid; grid-template-columns: repeat(9, 1fr); }
+    .cell { border: 1px solid #666; height: 38px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; cursor: pointer; user-select: none; }
+    .cell.empty { background: rgba(0,0,0,0.08); cursor: default; }
+    .cell.marked { background: #d32f2f; color: #fff; border-radius: 50%; transform: scale(0.88); }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; background: #444; margin: 2px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🏮 Lô Tô Hội Chợ 🏮</h1>
+
+  <!-- MÀN HÌNH 1: VÀO PHÒNG -->
+  <div id="lobby" class="card">
+    <input id="playerName" placeholder="Nhập tên của bạn (VD: Minh, Lan...)" />
+    <input id="roomCode" placeholder="Mã phòng (VD: TET2027)" style="text-transform:uppercase" />
+    <button class="btn-primary" onclick="joinRoom(true)">👑 Tạo phòng (Làm Người Hô)</button>
+    <button class="btn-secondary" onclick="joinRoom(false)">🎟️ Vào phòng (Người Chơi)</button>
+  </div>
+
+  <!-- MÀN HÌNH 2: CHỌN MÀU PHIẾU -->
+  <div id="colorPickerCard" class="card hidden">
+    <div>Phòng: <b id="lblRoom"></b> | Người chơi: <b id="lblName"></b></div>
+    <p style="margin:8px 0 4px; font-size:14px;">Chọn màu phiếu (mỗi người 1 màu, không trùng):</p>
+    <div id="colorGrid" class="color-grid"></div>
+  </div>
+
+  <!-- MÀN HÌNH 3: BẢNG ĐIỀU KHIỂN NGƯỜI HÔ -->
+  <div id="hostPanel" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span>👑 Bạn là <b>Người Hô</b> (Phòng: <b id="hostRoomLbl"></b>)</span>
+      <button onclick="resetGame()" style="background:#555;color:#fff;font-size:12px;">Ván mới</button>
+    </div>
+    <div class="big-number" id="hostCurrentNum">--</div>
+    <button class="btn-primary" onclick="drawNextNumber()">🎲 Kêu số tiếp theo</button>
+    <div id="playerStatusList" style="margin-top:8px;"></div>
+    <div class="called-list" id="hostCalledList"></div>
+  </div>
+
+  <!-- MÀN HÌNH 4: KHU VỰC NGƯỜI CHƠI -->
+  <div id="playerPanel" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span>Số vừa hô:</span>
+      <span id="playerCurrentNum" style="font-size:32px; font-weight:900; color:#ffd54f;">--</span>
+    </div>
+    <div class="called-list" id="playerCalledList"></div>
+    <div id="ticketContainer" class="ticket"></div>
+    <button class="btn-kinh" onclick="claimKinh()">🎉 KINH RỒI! 🎉</button>
+  </div>
+
+  <!-- THÔNG BÁO KẾT QUẢ -->
+  <div id="winnerBanner" class="card hidden" style="background:#1b5e20; text-align:center;"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://gstatic.com";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAQ_gW1M5Mo7eI9j_djA2QfluDBv36n12g",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "landonworkmode",
+    storageBucket: "landonworkmode.firebasestorage.app",
+    messagingSenderId: "499454192708",
+    appId: "1:499454192708:web:95bdc6bc56f068c9c66011",
+    measurementId: "G-HYB0NSN6LF"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const TICKET_COLORS = [
+    { id: "red", name: "Đỏ", hex: "#ff8a80" },
+    { id: "orange", name: "Cam", hex: "#ffd180" },
+    { id: "yellow", name: "Vàng", hex: "#ffff8d" },
+    { id: "lime", name: "Xanh cốm", hex: "#ccff90" },
+    { id: "green", name: "Xanh lá", hex: "#a7ffeb" },
+    { id: "cyan", name: "Xanh ngọc", hex: "#84ffff" },
+    { id: "blue", name: "Xanh dương", hex: "#82b1ff" },
+    { id: "indigo", name: "Chàm", hex: "#b388ff" },
+    { id: "purple", name: "Tím", hex: "#ea80fc" },
+    { id: "pink", name: "Hồng phấn", hex: "#ff80ab" },
+    { id: "brown", name: "Nâu nhạt", hex: "#d7ccc8" },
+    { id: "grey", name: "Xám bạc", hex: "#cfd8dc" },
+    { id: "peach", name: "Hồng đào", hex: "#ffccbc" },
+    { id: "mint", name: "Bạc hà", hex: "#b9f6ca" },
+    { id: "sky", name: "Xanh trời", hex: "#80d8ff" },
+    { id: "gold", name: "Vàng nghệ", hex: "#ffe57f" }
+  ];
+
+  let myName = "";
+  let myRoom = "";
+  let isHost = false;
+  let myTicket = null;
+  let myColor = null;
+  let calledNumbers = [];
+
+  function generateLotoTicket() {
+    const colPools = Array.from({ length: 9 }, (_, c) => {
+      const start = c === 0 ? 1 : c * 10;
+      const end = c === 8 ? 90 : c * 10 + 9;
+      const nums = [];
+      for (let n = start; n <= end; n++) nums.push(n);
+      return nums.sort(() => Math.random() - 0.5);
+    });
+
+    const boards = [];
+    for (let b = 0; b < 3; b++) {
+      const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
+      for (let r = 0; r < 3; r++) {
+        const cols = [0,1,2,3,4,5,6,7,8].sort(() => Math.random() - 0.5).slice(0, 5);
+        cols.forEach(c => {
+          grid[r][c] = colPools[c].pop();
+        });
+      }
+      boards.push(grid);
+    }
+    return boards;
+  }
+
+  window.joinRoom = async (asHost) => {
+    myName = document.getElementById("playerName").value.trim();
+    myRoom = document.getElementById("roomCode").value.trim().toUpperCase();
+    if (!myName || !myRoom) return alert("Vui lòng nhập tên và mã phòng!");
+
+    isHost = asHost;
+    const roomRef = ref(db, "rooms/" + myRoom);
+
+    if (isHost) {
+      await set(roomRef, {
+        host: myName,
+        called: [],
+        players: {},
+        winner: null
+      });
+      document.getElementById("lobby").classList.add("hidden");
+      document.getElementById("hostPanel").classList.remove("hidden");
+      document.getElementById("hostRoomLbl").innerText = myRoom;
+    } else {
+      const snap = await get(roomRef);
+      if (!snap.exists()) return alert("Phòng chưa tồn tại! Hãy nhờ Người Hô tạo trước.");
+      document.getElementById("lobby").classList.add("hidden");
+      document.getElementById("colorPickerCard").classList.remove("hidden");
+      document.getElementById("lblRoom").innerText = myRoom;
+      document.getElementById("lblName").innerText = myName;
+    }
+
+    listenRoom();
+  };
+
+  function listenRoom() {
+    onValue(ref(db, "rooms/" + myRoom), (snap) => {
+      const data = snap.val();
+      if (!data) return;
+
+      calledNumbers = data.called || [];
+      const lastNum = calledNumbers.length ? calledNumbers[calledNumbers.length - 1] : "--";
+
+      document.getElementById("hostCurrentNum").innerText = lastNum;
+      document.getElementById("playerCurrentNum").innerText = lastNum;
+      renderCalledBalls("hostCalledList", calledNumbers);
+      renderCalledBalls("playerCalledList", calledNumbers);
+
+      const players = data.players || {};
+      renderColorGrid(players);
+
+      if (isHost) {
+        const listEl = document.getElementById("playerStatusList");
+        listEl.innerHTML = Object.entries(players).map(([pName, info]) => {
+          const c = TICKET_COLORS.find(x => x.id === info.color);
+          return '<span class="badge" style="background:' + (c ? c.hex : '#666') + ';color:#111">' + pName + ' (' + (c ? c.name : '') + ')</span>';
+        }).join("");
+      }
+
+      const winBanner = document.getElementById("winnerBanner");
+      if (data.winner) {
+        winBanner.classList.remove("hidden");
+        winBanner.innerHTML = '<h2>🎊 CHÚC MỪNG ' + data.winner.name.toUpperCase() + ' ĐÃ KINH! 🎊</h2><p>Hàng thắng: ' + data.winner.rowNumbers.join(" - ") + '</p>';
+      } else {
+        winBanner.classList.add("hidden");
+      }
+    });
+  }
+
+  function renderColorGrid(players) {
+    const grid = document.getElementById("colorGrid");
+    grid.innerHTML = "";
+    const takenColors = {};
+    Object.entries(players).forEach(([pName, info]) => {
+      takenColors[info.color] = pName;
+    });
+
+    TICKET_COLORS.forEach(c => {
+      const owner = takenColors[c.id];
+      const isMine = owner === myName;
+      const btn = document.createElement("button");
+      btn.className = "color-btn" + (isMine ? " selected" : "");
+      btn.style.background = c.hex;
+      if (owner && !isMine) btn.disabled = true;
+      btn.innerText = isMine ? c.name + " (Bạn)" : owner ? c.name + " (" + owner + ")" : c.name;
+      btn.onclick = () => selectColor(c.id);
+      grid.appendChild(btn);
+    });
+  }
+
+  window.selectColor = async (colorId) => {
+    const playersRef = ref(db, "rooms/" + myRoom + "/players");
+    const res = await runTransaction(playersRef, (currentPlayers) => {
+      const players = currentPlayers || {};
+      const alreadyTaken = Object.entries(players).some(([name, p]) => p.color === colorId && name !== myName);
+      if (alreadyTaken) return;
+      players[myName] = { color: colorId };
+      return players;
+    });
+
+    if (!res.committed) {
+      alert("Màu này vừa có người khác chọn rồi! Bạn chọn màu khác nhé.");
+      return;
+    }
+
+    myColor = TICKET_COLORS.find(c => c.id === colorId);
+    if (!myTicket) {
+      myTicket = generateLotoTicket();
+      renderTicket();
+    }
+    document.getElementById("ticketContainer").style.background = myColor.hex;
+    document.getElementById("playerPanel").classList.remove("hidden");
+  };
+
+  function renderTicket() {
+    const container = document.getElementById("ticketContainer");
+    container.innerHTML = "";
+
+    myTicket.forEach(board => {
+      const boardDiv = document.createElement("div");
+      boardDiv.className = "board";
+
+      board.forEach(row => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "row";
+
+        row.forEach(num => {
+          const cellDiv = document.createElement("div");
+          if (num) {
+            cellDiv.className = "cell";
+            cellDiv.innerText = num;
+            cellDiv.onclick = () => cellDiv.classList.toggle("marked");
+          } else {
+            cellDiv.className = "cell empty";
+          }
+          rowDiv.appendChild(cellDiv);
+        });
+
+        boardDiv.appendChild(rowDiv);
+      });
+
+      container.appendChild(boardDiv);
+    });
+  }
+
+  function renderCalledBalls(elId, nums) {
+    const el = document.getElementById(elId);
+    el.innerHTML = "";
+    const reversed = nums.slice().reverse();
+    reversed.forEach(n => {
+      const ball = document.createElement("div");
+      ball.className = "ball";
+      ball.innerText = n;
+      el.appendChild(ball);
+    });
+  }
+
+  window.drawNextNumber = async () => {
+    if (calledNumbers.length >= 90) return alert("Đã kêu hết 90 số!");
+    const pool = new Array();
+    for (let i = 1; i <= 90; i++) {
+      if (!calledNumbers.includes(i)) pool.push(i);
+    }
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    await update(ref(db, "rooms/" + myRoom), { called: calledNumbers.concat(next) });
+
+    if ("speechSynthesis" in window) {
+      const msg = new SpeechSynthesisUtterance("Số " + next);
+      msg.lang = "vi-VN";
+      window.speechSynthesis.speak(msg);
+    }
+  };
+
+  window.claimKinh = async () => {
+    if (!myTicket) return;
+    let winningRow = null;
+
+    for (const board of myTicket) {
+      for (const row of board) {
+        const numsInRow = row.filter(n => n !== null);
+        if (numsInRow.every(n => calledNumbers.includes(n))) {
+          winningRow = numsInRow;
+          break;
+        }
+      }
+      if (winningRow) break;
+    }
+
+    if (winningRow) {
+      await update(ref(db, "rooms/" + myRoom), {
+        winner: { name: myName, rowNumbers: winningRow }
+      });
+    } else {
+      alert("❌ Chưa đủ 5 số trên cùng 1 hàng ngang theo các số đã hô! Dò kỹ lại nhé.");
+    }
+  };
+
+  window.resetGame = async () => {
+    await update(ref(db, "rooms/" + myRoom), { called: new Array(), winner: null });
+  };
+</script>
+</body>
+</html>
