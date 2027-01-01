@@ -3,33 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lô Tô Online Hội Chợ</title>
+  <title>Lô Tô Hội Chợ Online</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #1a0f0a; color: #fff; padding: 12px; }
-    .container { max-width: 720px; margin: 0 auto; }
-    h1 { text-align: center; color: #ffd54f; margin: 8px 0 16px; text-transform: uppercase; }
+    .container { max-width: 760px; margin: 0 auto; }
+    h1 { text-align: center; color: #ffd54f; margin: 6px 0 14px; text-transform: uppercase; letter-spacing: 1px; }
     .card { background: #2b1a12; border: 1px solid #5c3a28; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    input, button { padding: 10px 14px; border-radius: 8px; border: none; font-size: 15px; }
-    input { width: 100%; margin-bottom: 10px; background: #fff; color: #111; }
+    input, select, button { padding: 10px 14px; border-radius: 8px; border: none; font-size: 15px; }
+    input, select { width: 100%; margin-bottom: 10px; background: #fff; color: #111; }
     button { cursor: pointer; font-weight: bold; transition: 0.15s; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-primary { background: #ff9800; color: #111; width: 100%; margin-bottom: 8px; }
     .btn-secondary { background: #4caf50; color: #fff; width: 100%; }
-    .btn-kinh { background: #e53935; color: #fff; font-size: 20px; width: 100%; padding: 14px; margin-top: 10px; }
+    .btn-kinh { background: linear-gradient(45deg, #d32f2f, #ff5722); color: #fff; font-size: 20px; width: 100%; padding: 14px; margin-top: 12px; box-shadow: 0 4px 12px rgba(229,57,53,0.4); }
     .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
     .color-btn { padding: 10px 6px; border-radius: 8px; color: #111; font-weight: 700; font-size: 13px; border: 2px solid transparent; }
     .color-btn.selected { border-color: #fff; transform: scale(1.04); }
-    .big-number { font-size: 56px; font-weight: 900; text-align: center; color: #ffd54f; line-height: 1.1; margin: 10px 0; }
-    .called-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 110px; overflow-y: auto; margin-top: 10px; }
+    .big-number { font-size: 64px; font-weight: 900; text-align: center; color: #ffd54f; line-height: 1.1; margin: 6px 0; text-shadow: 0 2px 10px rgba(255,213,79,0.4); }
+    .rao-box { text-align: center; font-style: italic; color: #ffe082; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; min-height: 38px; font-size: 15px; }
+    .called-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 105px; overflow-y: auto; margin-top: 10px; }
     .ball { width: 32px; height: 32px; border-radius: 50%; background: #ffd54f; color: #111; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; }
-    .ticket { padding: 10px; border-radius: 10px; color: #111; margin-top: 10px; }
-    .board { background: rgba(255,255,255,0.92); border: 2px solid #222; margin-bottom: 10px; }
+    .ticket-wrapper { padding: 10px; border-radius: 10px; color: #111; margin-top: 12px; }
+    .ticket-label { font-weight: 800; font-size: 13px; margin-bottom: 6px; text-transform: uppercase; opacity: 0.8; }
+    .board { background: rgba(255,255,255,0.93); border: 2px solid #222; margin-bottom: 8px; }
     .row { display: grid; grid-template-columns: repeat(9, 1fr); }
     .cell { border: 1px solid #666; height: 38px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; cursor: pointer; user-select: none; }
     .cell.empty { background: rgba(0,0,0,0.08); cursor: default; }
     .cell.marked { background: #d32f2f; color: #fff; border-radius: 50%; transform: scale(0.88); }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; background: #444; margin: 2px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; background: #444; margin: 2px; font-weight: 600; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+    .toggle-btn { background: #3e2723; color: #ffd54f; border: 1px solid #ffd54f; padding: 6px 10px; font-size: 13px; }
+    .toggle-btn.active { background: #ffd54f; color: #111; }
     .hidden { display: none; }
   </style>
 </head>
@@ -40,43 +45,60 @@
   <!-- MÀN HÌNH 1: VÀO PHÒNG -->
   <div id="lobby" class="card">
     <input id="playerName" placeholder="Nhập tên của bạn (VD: Minh, Lan...)" />
-    <input id="roomCode" placeholder="Mã phòng (VD: TET2027)" style="text-transform:uppercase" />
+    <input id="roomCode" placeholder="Mã phòng (VD: WORKMODE)" style="text-transform:uppercase" />
     <button class="btn-primary" onclick="joinRoom(true)">👑 Tạo phòng (Làm Người Hô)</button>
     <button class="btn-secondary" onclick="joinRoom(false)">🎟️ Vào phòng (Người Chơi)</button>
   </div>
 
-  <!-- MÀN HÌNH 2: CHỌN MÀU PHIẾU -->
+  <!-- MÀN HÌNH 2: CHỌN SỐ TỜ VÉ & MÀU PHIẾU -->
   <div id="colorPickerCard" class="card hidden">
-    <div>Phòng: <b id="lblRoom"></b> | Người chơi: <b id="lblName"></b></div>
-    <p style="margin:8px 0 4px; font-size:14px;">Chọn màu phiếu (mỗi người 1 màu, không trùng):</p>
+    <div style="margin-bottom:8px;">Phòng: <b id="lblRoom"></b> | Người chơi: <b id="lblName"></b></div>
+    <label style="font-size:14px; display:block; margin-bottom:4px;">1. Chọn số lượng tờ vé muốn chơi:</label>
+    <select id="ticketCountSelect" onchange="updateTicketCount()">
+      <option value="1">1 tờ vé (Cơ bản)</option>
+      <option value="2" selected>2 tờ vé (Tăng cơ hội)</option>
+      <option value="3">3 tờ vé (Siêu cuốn)</option>
+    </select>
+    <p style="margin:6px 0 4px; font-size:14px;">2. Chọn màu phiếu (mỗi người 1 màu, không trùng):</p>
     <div id="colorGrid" class="color-grid"></div>
   </div>
 
   <!-- MÀN HÌNH 3: BẢNG ĐIỀU KHIỂN NGƯỜI HÔ -->
   <div id="hostPanel" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span>👑 Bạn là <b>Người Hô</b> (Phòng: <b id="hostRoomLbl"></b>)</span>
-      <button onclick="resetGame()" style="background:#555;color:#fff;font-size:12px;">Ván mới</button>
+    <div class="toolbar">
+      <span>👑 <b>Người Hô</b> (Phòng: <b id="hostRoomLbl"></b>)</span>
+      <div>
+        <button id="hostVoiceBtn" class="toggle-btn active" onclick="toggleVoice()">🔊 Đọc câu rao: BẬT</button>
+        <button onclick="resetGame()" style="background:#555;color:#fff;font-size:13px;padding:6px 10px;">Ván mới</button>
+      </div>
     </div>
     <div class="big-number" id="hostCurrentNum">--</div>
-    <button class="btn-primary" onclick="drawNextNumber()">🎲 Kêu số tiếp theo</button>
+    <div class="rao-box" id="hostRaoText">Bấm "Kêu số tiếp theo" để bắt đầu ván mới!</div>
+    <button class="btn-primary" style="font-size:18px; padding:14px;" onclick="drawNextNumber()">🎲 Kêu số tiếp theo</button>
     <div id="playerStatusList" style="margin-top:8px;"></div>
     <div class="called-list" id="hostCalledList"></div>
   </div>
 
   <!-- MÀN HÌNH 4: KHU VỰC NGƯỜI CHƠI -->
   <div id="playerPanel" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span>Số vừa hô:</span>
-      <span id="playerCurrentNum" style="font-size:32px; font-weight:900; color:#ffd54f;">--</span>
+    <div class="toolbar">
+      <div>
+        <span>Số vừa hô: </span>
+        <span id="playerCurrentNum" style="font-size:32px; font-weight:900; color:#ffd54f;">--</span>
+      </div>
+      <div>
+        <button id="autoMarkBtn" class="toggle-btn active" onclick="toggleAutoMark()">✅ Tự dò số: BẬT</button>
+        <button id="playerVoiceBtn" class="toggle-btn active" onclick="toggleVoice()">🔊 Âm thanh: BẬT</button>
+      </div>
     </div>
+    <div class="rao-box" id="playerRaoText">Đang chờ Người Hô kêu số...</div>
     <div class="called-list" id="playerCalledList"></div>
-    <div id="ticketContainer" class="ticket"></div>
+    <div id="ticketsListContainer"></div>
     <button class="btn-kinh" onclick="claimKinh()">🎉 KINH RỒI! 🎉</button>
   </div>
 
   <!-- THÔNG BÁO KẾT QUẢ -->
-  <div id="winnerBanner" class="card hidden" style="background:#1b5e20; text-align:center;"></div>
+  <div id="winnerBanner" class="card hidden" style="background:#1b5e20; border:2px solid #ffd54f; text-align:center;"></div>
 </div>
 
 <script type="module">
@@ -116,231 +138,105 @@
     { id: "gold", name: "Vàng nghệ", hex: "#ffe57f" }
   ];
 
-  let myName = "";
-  let myRoom = "";
-  let isHost = false;
-  let myTicket = null;
-  let myColor = null;
-  let calledNumbers = [];
-
-  function generateLotoTicket() {
-    const colPools = Array.from({ length: 9 }, (_, c) => {
-      const start = c === 0 ? 1 : c * 10;
-      const end = c === 8 ? 90 : c * 10 + 9;
-      const nums = [];
-      for (let n = start; n <= end; n++) nums.push(n);
-      return nums.sort(() => Math.random() - 0.5);
-    });
-
-    const boards = [];
-    for (let b = 0; b < 3; b++) {
-      const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
-      for (let r = 0; r < 3; r++) {
-        const cols = [0,1,2,3,4,5,6,7,8].sort(() => Math.random() - 0.5).slice(0, 5);
-        cols.forEach(c => {
-          grid[r][c] = colPools[c].pop();
-        });
-      }
-      boards.push(grid);
-    }
-    return boards;
-  }
-
-  window.joinRoom = async (asHost) => {
-    myName = document.getElementById("playerName").value.trim();
-    myRoom = document.getElementById("roomCode").value.trim().toUpperCase();
-    if (!myName || !myRoom) return alert("Vui lòng nhập tên và mã phòng!");
-
-    isHost = asHost;
-    const roomRef = ref(db, "rooms/" + myRoom);
-
-    if (isHost) {
-      await set(roomRef, {
-        host: myName,
-        called: [],
-        players: {},
-        winner: null
-      });
-      document.getElementById("lobby").classList.add("hidden");
-      document.getElementById("hostPanel").classList.remove("hidden");
-      document.getElementById("hostRoomLbl").innerText = myRoom;
-    } else {
-      const snap = await get(roomRef);
-      if (!snap.exists()) return alert("Phòng chưa tồn tại! Hãy nhờ Người Hô tạo trước.");
-      document.getElementById("lobby").classList.add("hidden");
-      document.getElementById("colorPickerCard").classList.remove("hidden");
-      document.getElementById("lblRoom").innerText = myRoom;
-      document.getElementById("lblName").innerText = myName;
-    }
-
-    listenRoom();
+  // Kho câu rao Lô Tô hội chợ
+     const LOTO_CHANTS = {
+    1: "Độc thân vui tính ngời ngời, một mình vẫn slays rạng ngời... Con số 1!",
+    2: "Hai con thằn lằn đùa chơi, over hợp quá cả nhà ơi... Số 2!",
+    3: "Ba bích đi trước dẫn đường, cả làng theo gót trăm phương... Con số 3!",
+    4: "Bốn phương trời ta về đây, flex nhẹ một chút cho đầy niềm vui... Số 4!",
+    5: "Năm anh em trên chiếc xe tăng, giải cứu deadline căng băng... Con số 5!",
+    6: "Sáu múi thì chẳng thấy đâu, chỉ thấy sáu lộc làm giàu quanh năm... Số 6!",
+    7: "Bảy ngày trong một tuần qua, ngày nào cũng chỉ muốn ở nhà... Số 7!",
+    8: "Tám chuyện xuyên suốt năm châu, chuyện gì cũng biết từ đầu tới đuôi... Số 8!",
+    9: "Chín bỏ làm mười cho vui, hoan hỉ đón lộc đẩy lùi âu lo... Số 9!",
+    10: "Mười điểm không có nhưng nha, quá là keo lì cả nhà vỗ tay... Số 10!",
+    11: "Hai cây đũa thần song đôi, gắp ngay giải nhất về tôi bây giờ... Số 11!",
+    12: "Mười hai giờ đêm tới nơi, vẫn còn lướt tóp tóp chơi chưa buồn... Số 12!",
+    13: "Mười ba thứ sáu mặc ai, trộm vía hên quá phát tài liền tay... Số 13!",
+    14: "Mười bốn ai có bồ rồi, không có thì cứ ngồi dò lô tô... Số 14!",
+    15: "Mười lăm trăng sáng sân đình, cầu gì được nấy lung linh cả năm... Số 15!",
+    16: "Trăng tròn mười sáu đẹp xinh, đỉnh nóc kịch trần lung linh rạng ngời... Số 16!",
+    17: "Mười bảy bẻ gãy sừng trâu, đừng bẻ tình bạn kẻo sầu cả năm... Số 17!",
+    18: "Mãi mãi tuổi mười tám thôi, tâm hồn trẻ mãi nụ cười trên môi... Số 18!",
+    19: "Mười chín bước nhẹ qua cầu, chuẩn bị tinh thần kinh mau tới rồi... Số 19!",
+    20: "Hai mươi mùa hoa nở tươi, visual cực cháy rạng ngời sắc xuân... Số 20!",
+    21: "Hai mốt chẳng lo gì sốt, cứ bình tĩnh dò thế nào cũng trúng... Số 21!",
+    22: "Hai con vịt bầu lạch bạch, bước tới mang theo túi rủng rỉnh tiền... Số 22!",
+    23: "Hai ba dzô cạn ly này, không say không về tối nay hết mình... Số 23!",
+    24: "Hai bốn trên bảy trực chờ, sẵn sàng hô lớn bất ngờ kinh ngay... Số 24!",
+    25: "Hai lăm tuổi đời còn xanh, tâm hồn chín chục chạy nhanh về nhà... Số 25!",
+    26: "Hai sáu lộc về đầy tay, ting ting tài khoản sáng nay rộn ràng... Số 26!",
+    27: "Hai bảy rồng bay phượng múa, thoát kiếp làm nền rực rỡ hào quang... Số 27!",
+    28: "Hai tám phát tài phát lộc, tiền vô như thác đổ ào vào kho... Số 28!",
+    29: "Hai chín mùng một kề bên, ai còn nợ nần nhớ quên sao đành... Số 29!",
+    30: "Ba mươi chưa phải là Tết, cứ dò tiếp đi chưa hết cơ hội... Số 30!",
+    31: "Ba mốt tháng ngày rực rỡ, hết nước chấm luôn cả nhà mình ơi... Số 31!",
+    32: "Ba hai cười tươi lên nào, sắp trúng tới nơi ồn ào niềm vui... Số 32!",
+    33: "Ba mươi ba con rùa bò, chậm mà chắc chắn chẳng lo trượt phần... Số 33!",
+    34: "Ba tư chill phết bạn ơi, không vội không vàng thảnh thơi đón quà... Số 34!",
+    35: "Ba lăm nhìn gì mà nhìn, lo dò tờ vé kẻo người ta kinh... Số 35!",
+    36: "Ba sáu kế sách trong tay, thượng sách là cứ ngồi ngay chờ thời... Số 36!",
+    37: "Ba bảy ông trời thương tình, người hiền lành sẽ lung linh trúng đề... Số 37!",
+    38: "Ba tám ông địa cười tươi, giải thưởng tới rồi cả người cùng vui... Số 38!",
+    39: "Thần Tài nhỏ gõ cửa nhà, xin vía xin vía cả nhà giàu sang... Số 39!",
+    40: "Bốn mươi mùa khoai sọ rồi, chưa thấy ai dò chậm như người này... Số 40!",
+    41: "Bốn mốt thẳng tiến về đích, chẳng gì cản nổi khí phách hôm nay... Số 41!",
+    42: "Bốn hai niềm vui nhân đôi, nỗi buồn chia nửa cuốn trôi nhẹ nhàng... Số 42!",
+    43: "Bốn ba tài lộc nở hoa, đẹp trai xinh gái cả nhà đều mê... Số 43!",
+    44: "Bốn mùa xuân hạ thu đông, mùa nào cũng thích ngồi trông lô tô... Số 44!",
+    45: "Bốn lăm phút hiệp một qua, chuẩn bị bùng nổ cả nhà reo vang... Số 45!",
+    46: "Bốn sáu lộc tràn đầy ngõ, ai còn đang thiếu mở cửa nhận ngay... Số 46!",
+    47: "Bốn bảy may mắn gõ cửa, mở ra nhận quà chan chứa niềm vui... Số 47!",
+    48: "Bốn tám phát đạt công danh, năm nay chắc chắn giàu nhanh bất ngờ... Số 48!",
+    49: "Bốn chín bước qua nhẹ tênh, năm mươi bước tới giải xui cực mạnh... Số 49!",
+    50: "Năm mươi năm mươi hên xui, cứ chơi hết mình niềm vui tràn đầy... Số 50!",
+    51: "Năm mốt nhất định thắng lớn, không thắng không lấy tiền đâu cả nhà... Số 51!",
+    52: "Năm hai tiền vô như nước, đếm mỏi cả tay ước gì được luôn... Số 52!",
+    53: "Năm ba tài lộc đầy nhà, xe hơi nhà lầu chẳng xa chút nào... Số 53!",
+    54: "Năm tư anh em mình ơi, cứ thế thôi nha hẹ hẹ hẹ cười... Số 54!",
+    55: "Hai bàn tay trắng làm nên, đống nợ à nhầm cơ đồ vẻ vang... Số 55!",
+    56: "Năm sáu lộc sinh lộc nở, trúng quả đậm đà rạng rỡ mặt mày... Số 56!",
+    57: "Năm bảy phất lên phơi phới, như diều gặp gió bay tới đỉnh cao... Số 57!",
+    58: "Năm tám phát tài rạng danh, cả dòng họ đều tự hào về ta... Số 58!",
+    59: "Năm chín phút bù giờ cuối, lật kèo phút chót vỡ òa niềm vui... Số 59!",
+    60: "Sáu mươi năm cuộc đời vui, vẫn còn ham hố ngồi chơi tới cùng... Số 60!",
+    61: "Sáu mốt lộc nhất trong năm, nhận vía liền tay vận may ập về... Số 61!",
+    62: "Sáu hai mãi mãi phát tài, không bao giờ hết tiền xài quanh năm... Số 62!",
+    63: "Sáu ba tỉnh thành anh em, cùng nhau hội tụ về xem ai kinh... Số 63!",
+    64: "Sáu tư bốn mùa bình an, tâm luôn bất biến giữa ngàn sóng xô... Số 64!",
+    65: "Sáu lăm năm tháng rạng ngời, vẫn còn gánh team tốt lắm bạn ơi... Số 65!",
+    66: "Lộc lộc song hành cùng nhau, vạn sự hanh thông trước sau vẹn toàn... Số 66!",
+    67: "Sáu bảy lộc về phất phới, cười tươi lên nào vận mới đang sang... Số 67!",
+    68: "Lộc phát đầy nhà quanh năm, cả nhà sung túc ấm êm sum vầy... Số 68!",
+    69: "Sáu chín âm dương hòa hợp, ai hiểu thì hiểu không hiểu thì thôi... Số 69!",
+    70: "Bảy mươi xưa nay hiếm có, quý như vàng ròng sáng tỏ lung linh... Số 70!",
+    71: "Bảy mốt vươn lên dẫn đầu, bỏ xa đối thủ một bầu trời xa... Số 71!",
+    72: "Bảy hai phép thần biến hóa, hô biến ra tiền đầy cả túi quần... Số 72!",
+    73: "Bảy ba ông trời có mắt, chẳng phụ lòng người chăm dò từng ô... Số 73!",
+    74: "Bảy tư bình an vô sự, mọi chuyện suôn sẻ như ý nguyện cầu... Số 74!",
+    75: "Bảy lăm chiến thắng vang dội, gáy lên một tiếng cho hội thêm vui... Số 75!",
+    76: "Bảy sáu lộc lớn gõ cửa, mở ví ra đón chan chứa bạc vàng... Số 76!",
+    77: "Bảy mươi bảy ông địa cười, giải nhất về tay rạng ngời niềm vui... Số 77!",
+    78: "Bảy tám thất bát qua đi, phát tài ở lại chẳng khi nào rời... Số 78!",
+    79: "Thần Tài lớn rước lộc vào, quá đã luôn nha ồn ào vỗ tay... Số 79!",
+    80: "Tám mươi tuổi hạc sống lâu, trăm năm hạnh phúc bạc đầu bên nhau... Số 80!",
+    81: "Tám mốt phát nhất thiên hạ, ai làm lại được độ chất hôm nay... Số 81!",
+    82: "Tám hai phát mãi không ngừng, giàu sang phú quý tưng bừng quanh năm... Số 82!",
+    83: "Phát tài phát lộc ngập tràn, rộn ràng niềm vui hân hoan mọi nhà... Số 83!",
+    84: "Tám tư bốn phương tụ hội, vui hết nấc luôn chẳng muốn về nhà... Số 84!",
+    85: "Tám lăm năm mới rạng ngời, rực rỡ sắc xuân phơi phới lòng người... Số 85!",
+    86: "Phát lộc quanh năm rủng rỉnh, tiền đầy túi áo đầy tình yêu thương... Số 86!",
+    87: "Tám bảy may mắn ngập tràn, cầu được ước thấy bình an cả đời... Số 87!",
+    88: "Song phát đại cát đại lợi, bay phấp phới luôn rạng ngời tương lai... Số 88!",
+    89: "Chín nút kề bên sát vách, hồi hộp từng giây sắp kinh tới rồi... Số 89!",
+    90: "Chín mươi cụ già chống gậy, đi chơi hội chợ hết số rồi nha... Số 90!",
+    91: "Chín mốt trường tồn vĩnh cửu, đỉnh của chóp luôn chẳng ai sánh bằng... Số 91!",
+    92: "Chín hai mãi mãi bền lâu, tình anh em ta trước sau như một... Số 92!",
+    93: "Chín ba tài lộc trường sinh, tiền xài không hết lung linh cả đời... Số 93!",
+    94: "Chín tư bốn mùa may mắn, đi đâu cũng gặp quý nhân phù trợ... Số 94!",
+    95: "Chín lăm năm mới bình an, vạn điều như ý hân hoan nụ cười... Số 95!",
+    96: "Chín sáu lộc bền muôn thuở, giàu ú ụ luôn sướng nhất trên đời... Số 96!",
+    97: "Chín bảy vạn sự cát tường, niềm vui phơi phới muôn phương tìm về... Số 97!",
+    98: "Chín tám phát đạt trường tồn, vang danh bốn bể tiếng đồn gần xa... Số 98!",
+    99: "Trăm năm hạnh phúc vẹn tròn, thiếu một là chín mươi chín quá ngon... Số 99!"
   };
-
-  function listenRoom() {
-    onValue(ref(db, "rooms/" + myRoom), (snap) => {
-      const data = snap.val();
-      if (!data) return;
-
-      calledNumbers = data.called || [];
-      const lastNum = calledNumbers.length ? calledNumbers[calledNumbers.length - 1] : "--";
-
-      document.getElementById("hostCurrentNum").innerText = lastNum;
-      document.getElementById("playerCurrentNum").innerText = lastNum;
-      renderCalledBalls("hostCalledList", calledNumbers);
-      renderCalledBalls("playerCalledList", calledNumbers);
-
-      const players = data.players || {};
-      renderColorGrid(players);
-
-      if (isHost) {
-        const listEl = document.getElementById("playerStatusList");
-        listEl.innerHTML = Object.entries(players).map(([pName, info]) => {
-          const c = TICKET_COLORS.find(x => x.id === info.color);
-          return '<span class="badge" style="background:' + (c ? c.hex : '#666') + ';color:#111">' + pName + ' (' + (c ? c.name : '') + ')</span>';
-        }).join("");
-      }
-
-      const winBanner = document.getElementById("winnerBanner");
-      if (data.winner) {
-        winBanner.classList.remove("hidden");
-        winBanner.innerHTML = '<h2>🎊 CHÚC MỪNG ' + data.winner.name.toUpperCase() + ' ĐÃ KINH! 🎊</h2><p>Hàng thắng: ' + data.winner.rowNumbers.join(" - ") + '</p>';
-      } else {
-        winBanner.classList.add("hidden");
-      }
-    });
-  }
-
-  function renderColorGrid(players) {
-    const grid = document.getElementById("colorGrid");
-    grid.innerHTML = "";
-    const takenColors = {};
-    Object.entries(players).forEach(([pName, info]) => {
-      takenColors[info.color] = pName;
-    });
-
-    TICKET_COLORS.forEach(c => {
-      const owner = takenColors[c.id];
-      const isMine = owner === myName;
-      const btn = document.createElement("button");
-      btn.className = "color-btn" + (isMine ? " selected" : "");
-      btn.style.background = c.hex;
-      if (owner && !isMine) btn.disabled = true;
-      btn.innerText = isMine ? c.name + " (Bạn)" : owner ? c.name + " (" + owner + ")" : c.name;
-      btn.onclick = () => selectColor(c.id);
-      grid.appendChild(btn);
-    });
-  }
-
-  window.selectColor = async (colorId) => {
-    const playersRef = ref(db, "rooms/" + myRoom + "/players");
-    const res = await runTransaction(playersRef, (currentPlayers) => {
-      const players = currentPlayers || {};
-      const alreadyTaken = Object.entries(players).some(([name, p]) => p.color === colorId && name !== myName);
-      if (alreadyTaken) return;
-      players[myName] = { color: colorId };
-      return players;
-    });
-
-    if (!res.committed) {
-      alert("Màu này vừa có người khác chọn rồi! Bạn chọn màu khác nhé.");
-      return;
-    }
-
-    myColor = TICKET_COLORS.find(c => c.id === colorId);
-    if (!myTicket) {
-      myTicket = generateLotoTicket();
-      renderTicket();
-    }
-    document.getElementById("ticketContainer").style.background = myColor.hex;
-    document.getElementById("playerPanel").classList.remove("hidden");
-  };
-
-  function renderTicket() {
-    const container = document.getElementById("ticketContainer");
-    container.innerHTML = "";
-
-    myTicket.forEach(board => {
-      const boardDiv = document.createElement("div");
-      boardDiv.className = "board";
-
-      board.forEach(row => {
-        const rowDiv = document.createElement("div");
-        rowDiv.className = "row";
-
-        row.forEach(num => {
-          const cellDiv = document.createElement("div");
-          if (num) {
-            cellDiv.className = "cell";
-            cellDiv.innerText = num;
-            cellDiv.onclick = () => cellDiv.classList.toggle("marked");
-          } else {
-            cellDiv.className = "cell empty";
-          }
-          rowDiv.appendChild(cellDiv);
-        });
-
-        boardDiv.appendChild(rowDiv);
-      });
-
-      container.appendChild(boardDiv);
-    });
-  }
-
-  function renderCalledBalls(elId, nums) {
-    const el = document.getElementById(elId);
-    el.innerHTML = "";
-    const reversed = nums.slice().reverse();
-    reversed.forEach(n => {
-      const ball = document.createElement("div");
-      ball.className = "ball";
-      ball.innerText = n;
-      el.appendChild(ball);
-    });
-  }
-
-  window.drawNextNumber = async () => {
-    if (calledNumbers.length >= 90) return alert("Đã kêu hết 90 số!");
-    const pool = new Array();
-    for (let i = 1; i <= 90; i++) {
-      if (!calledNumbers.includes(i)) pool.push(i);
-    }
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    await update(ref(db, "rooms/" + myRoom), { called: calledNumbers.concat(next) });
-
-    if ("speechSynthesis" in window) {
-      const msg = new SpeechSynthesisUtterance("Số " + next);
-      msg.lang = "vi-VN";
-      window.speechSynthesis.speak(msg);
-    }
-  };
-
-  window.claimKinh = async () => {
-    if (!myTicket) return;
-    let winningRow = null;
-
-    for (const board of myTicket) {
-      for (const row of board) {
-        const numsInRow = row.filter(n => n !== null);
-        if (numsInRow.every(n => calledNumbers.includes(n))) {
-          winningRow = numsInRow;
-          break;
-        }
-      }
-      if (winningRow) break;
-    }
-
-    if (winningRow) {
-      await update(ref(db, "rooms/" + myRoom), {
-        winner: { name: myName, rowNumbers: winningRow }
-      });
-    } else {
-      alert("❌ Chưa đủ 5 số trên cùng 1 hàng ngang theo các số đã hô! Dò kỹ lại nhé.");
-    }
-  };
-
-  window.resetGame = async () => {
-    await update(ref(db, "rooms/" + myRoom), { called: new Array(), winner: null });
-  };
-</script>
-</body>
-</html>
