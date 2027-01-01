@@ -101,25 +101,31 @@
   <div id="winnerBanner" class="card hidden" style="background:#1b5e20; border:2px solid #ffd54f; text-align:center;"></div>
 </div>
 
-<script type="module">
-  const hostCdn = ["www", "gstatic", "com"].join(".");
-  const cdnBase = "https://" + hostCdn + "/firebasejs/10.12.2/";
-  const { initializeApp } = await import(cdnBase + "firebase-app.js");
-  const { getDatabase, ref, set, get, update, onValue, runTransaction } = await import(cdnBase + "firebase-database.js");
+<script>
+  const DB_URL = "https://" + ["landonworkmode-default-rtdb", "firebaseio", "com"].join(".");
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyAQ_gW1M5Mo7eI9j_djA2QfluDBv36n12g",
-    authDomain: ["landonworkmode", "firebaseapp", "com"].join("."),
-    databaseURL: "https://" + ["landonworkmode-default-rtdb", "firebaseio", "com"].join("."),
-    projectId: "landonworkmode",
-    storageBucket: ["landonworkmode", "firebasestorage", "app"].join("."),
-    messagingSenderId: "499454192708",
-    appId: "1:499454192708:web:95bdc6bc56f068c9c66011",
-    measurementId: "G-HYB0NSN6LF"
-  };
+  async function dbGet(path) {
+    const res = await fetch(DB_URL + "/" + path + ".json");
+    return await res.json();
+  }
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  async function dbSet(path, data) {
+    const res = await fetch(DB_URL + "/" + path + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  }
+
+  async function dbPatch(path, data) {
+    const res = await fetch(DB_URL + "/" + path + ".json", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    return await res.json();
+  }
 
   const TICKET_COLORS = [
     { id: "red", name: "Đỏ", hex: "#ff8a80" },
@@ -242,3 +248,391 @@
     98: "Chín tám phát đạt trường tồn, vang danh bốn bể tiếng đồn gần xa... Số 98!",
     99: "Trăm năm hạnh phúc vẹn tròn, thiếu một là chín mươi chín quá ngon... Số 99!"
   };
+  function getChantForNumber(n) {
+    if (LOTO_CHANTS[n]) return LOTO_CHANTS[n];
+    const templates = [
+      "Cờ ra con mấy, con mấy cờ ra... là con số " + n + "!",
+      "Lắng tai nghe, lắng tai nghe... gọi tên con số " + n + "!",
+      "Đầu năm may mắn, rộn rã tiếng cười... con số " + n + "!",
+      "Dò kỹ tờ vé, coi chừng kinh hụt... là con số " + n + "!"
+    ];
+    return templates[n % templates.length];
+  }
+
+  function playDrumRoll() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(180, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch (e) {}
+  }
+
+  function playWinFanfare() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.2, ctx.currentTime + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.12 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.12);
+        osc.stop(ctx.currentTime + idx * 0.12 + 0.35);
+      });
+    } catch (e) {}
+  }
+
+  let myName = "";
+  let myRoom = "";
+  let isHost = false;
+  let myTickets = new Array();
+  let myColor = null;
+  let calledNumbers = new Array();
+  let autoMark = true;
+  let voiceEnabled = true;
+  let lastSpokenCount = 0;
+
+  window.toggleAutoMark = () => {
+    autoMark = !autoMark;
+    const btn = document.getElementById("autoMarkBtn");
+    btn.innerText = autoMark ? "✅ Tự dò số: BẬT" : "⬜ Tự dò số: TẮT";
+    btn.classList.toggle("active", autoMark);
+    if (autoMark) syncAutoMarkCells();
+  };
+
+  window.toggleVoice = () => {
+    voiceEnabled = !voiceEnabled;
+    const hBtn = document.getElementById("hostVoiceBtn");
+    const pBtn = document.getElementById("playerVoiceBtn");
+    if (hBtn) {
+      hBtn.innerText = voiceEnabled ? "🔊 Đọc câu rao: BẬT" : "🔇 Đọc câu rao: TẮT";
+      hBtn.classList.toggle("active", voiceEnabled);
+    }
+    if (pBtn) {
+      pBtn.innerText = voiceEnabled ? "🔊 Âm thanh: BẬT" : "🔇 Âm thanh: TẮT";
+      pBtn.classList.toggle("active", voiceEnabled);
+    }
+  };
+
+  function generateSingleTicket() {
+    const colPools = Array.from({ length: 9 }, (_, c) => {
+      const start = c === 0 ? 1 : c * 10;
+      const end = c === 8 ? 90 : c * 10 + 9;
+      const nums = new Array();
+      for (let n = start; n <= end; n++) nums.push(n);
+      return nums.sort(() => Math.random() - 0.5);
+    });
+
+    const boards = new Array();
+    for (let b = 0; b < 3; b++) {
+      const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
+      for (let r = 0; r < 3; r++) {
+        const cols = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5).slice(0, 5);
+        cols.forEach(c => {
+          grid[r][c] = colPools[c].pop();
+        });
+      }
+      boards.push(grid);
+    }
+    return boards;
+  }
+
+  window.updateTicketCount = () => {
+    if (!myColor) return;
+    const count = parseInt(document.getElementById("ticketCountSelect").value, 10);
+    myTickets = Array.from({ length: count }, () => generateSingleTicket());
+    renderAllTickets();
+    if (autoMark) syncAutoMarkCells();
+  };
+
+  let pollTimer = null;
+
+  window.joinRoom = async (asHost) => {
+    myName = document.getElementById("playerName").value.trim();
+    myRoom = document.getElementById("roomCode").value.trim().toUpperCase().replace(/\s+/g, "");
+    if (!myName || !myRoom) return alert("Vui lòng nhập tên và mã phòng!");
+
+    isHost = asHost;
+
+    try {
+      if (isHost) {
+        await dbSet("rooms/" + myRoom, {
+          host: myName,
+          called: new Array(),
+          players: {},
+          winner: null
+        });
+        document.getElementById("lobby").classList.add("hidden");
+        document.getElementById("hostPanel").classList.remove("hidden");
+        document.getElementById("hostRoomLbl").innerText = myRoom;
+      } else {
+        const roomData = await dbGet("rooms/" + myRoom);
+        if (!roomData) return alert("Phòng chưa tồn tại! Hãy nhờ Người Hô tạo trước.");
+        document.getElementById("lobby").classList.add("hidden");
+        document.getElementById("colorPickerCard").classList.remove("hidden");
+        document.getElementById("lblRoom").innerText = myRoom;
+        document.getElementById("lblName").innerText = myName;
+      }
+      startListeningRoom();
+    } catch (err) {
+      alert("Lỗi kết nối máy chủ: " + err.message);
+    }
+  };
+
+  function speakChant(text) {
+    if (!voiceEnabled) return;
+    playDrumRoll();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const msg = new SpeechSynthesisUtterance(text);
+      msg.lang = "vi-VN";
+      msg.rate = 1.05;
+      window.speechSynthesis.speak(msg);
+    }
+  }
+
+  function startListeningRoom() {
+    if (pollTimer) clearInterval(pollTimer);
+    syncRoomState();
+    pollTimer = setInterval(syncRoomState, 1200);
+  }
+
+  async function syncRoomState() {
+    try {
+      const data = await dbGet("rooms/" + myRoom);
+      if (!data) return;
+
+      calledNumbers = data.called || new Array();
+      const lastNum = calledNumbers.length ? calledNumbers[calledNumbers.length - 1] : "--";
+      const chant = calledNumbers.length ? getChantForNumber(lastNum) : "Đang chờ Người Hô kêu số...";
+
+      document.getElementById("hostCurrentNum").innerText = lastNum;
+      document.getElementById("playerCurrentNum").innerText = lastNum;
+      document.getElementById("hostRaoText").innerText = chant;
+      document.getElementById("playerRaoText").innerText = chant;
+
+      renderCalledBalls("hostCalledList", calledNumbers);
+      renderCalledBalls("playerCalledList", calledNumbers);
+
+      if (autoMark) syncAutoMarkCells();
+
+      if (calledNumbers.length > lastSpokenCount && calledNumbers.length > 0) {
+        lastSpokenCount = calledNumbers.length;
+        speakChant(chant);
+      } else if (calledNumbers.length === 0) {
+        lastSpokenCount = 0;
+      }
+
+      const players = data.players || {};
+      renderColorGrid(players);
+
+      if (isHost) {
+        const listEl = document.getElementById("playerStatusList");
+        listEl.innerHTML = "";
+        Object.entries(players).forEach(([pName, info]) => {
+          const c = TICKET_COLORS.find(x => x.id === info.color);
+          const tCount = info.tickets || 1;
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.style.background = c ? c.hex : "#666";
+          badge.style.color = "#111";
+          badge.innerText = pName + " - " + (c ? c.name : "") + " (" + tCount + " tờ)";
+          listEl.appendChild(badge);
+        });
+      }
+
+      const winBanner = document.getElementById("winnerBanner");
+      if (data.winner) {
+        if (winBanner.classList.contains("hidden") && voiceEnabled) playWinFanfare();
+        winBanner.classList.remove("hidden");
+        winBanner.innerHTML = "";
+        const h2 = document.createElement("h2");
+        h2.style.margin = "4px 0";
+        h2.innerText = "🎊 CHÚC MỪNG " + data.winner.name.toUpperCase() + " ĐÃ KINH! 🎊";
+        const p = document.createElement("p");
+        p.style.margin = "6px 0 0";
+        p.innerText = "Trúng tại Tờ số " + data.winner.ticketIndex + " — Hàng thắng: " + data.winner.rowNumbers.join(" - ");
+        winBanner.appendChild(h2);
+        winBanner.appendChild(p);
+      } else {
+        winBanner.classList.add("hidden");
+      }
+    } catch (e) {}
+  }
+
+  function renderColorGrid(players) {
+    const grid = document.getElementById("colorGrid");
+    grid.innerHTML = "";
+    const takenColors = {};
+    Object.entries(players).forEach(([pName, info]) => {
+      takenColors[info.color] = pName;
+    });
+
+    TICKET_COLORS.forEach(c => {
+      const owner = takenColors[c.id];
+      const isMine = owner === myName;
+      const btn = document.createElement("button");
+      btn.className = "color-btn" + (isMine ? " selected" : "");
+      btn.style.background = c.hex;
+      if (owner && !isMine) btn.disabled = true;
+      btn.innerText = isMine ? c.name + " (Bạn)" : owner ? c.name + " (" + owner + ")" : c.name;
+      btn.onclick = () => selectColor(c.id);
+      grid.appendChild(btn);
+    });
+  }
+
+  window.selectColor = async (colorId) => {
+    const count = parseInt(document.getElementById("ticketCountSelect").value, 10);
+    const currentPlayers = (await dbGet("rooms/" + myRoom + "/players")) || {};
+    const alreadyTaken = Object.entries(currentPlayers).some(([name, p]) => p.color === colorId && name !== myName);
+
+    if (alreadyTaken) {
+      alert("Màu này vừa có người khác chọn rồi! Bạn chọn màu khác nhé.");
+      await syncRoomState();
+      return;
+    }
+
+    await dbPatch("rooms/" + myRoom + "/players", {
+      [myName]: { color: colorId, tickets: count }
+    });
+
+    myColor = TICKET_COLORS.find(c => c.id === colorId);
+    if (myTickets.length !== count) {
+      myTickets = Array.from({ length: count }, () => generateSingleTicket());
+    }
+    renderAllTickets();
+    if (autoMark) syncAutoMarkCells();
+    document.getElementById("playerPanel").classList.remove("hidden");
+    await syncRoomState();
+  };
+
+  function renderAllTickets() {
+    const container = document.getElementById("ticketsListContainer");
+    container.innerHTML = "";
+
+    myTickets.forEach((ticketBoards, tIdx) => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "ticket-wrapper";
+      wrapper.style.background = myColor ? myColor.hex : "#ffd54f";
+
+      const title = document.createElement("div");
+      title.className = "ticket-label";
+      title.innerText = "🎟️ Tờ vé số " + (tIdx + 1) + " — Màu " + (myColor ? myColor.name : "");
+      wrapper.appendChild(title);
+
+      ticketBoards.forEach(board => {
+        const boardDiv = document.createElement("div");
+        boardDiv.className = "board";
+
+        board.forEach(row => {
+          const rowDiv = document.createElement("div");
+          rowDiv.className = "row";
+
+          row.forEach(num => {
+            const cellDiv = document.createElement("div");
+            if (num) {
+              cellDiv.className = "cell";
+              cellDiv.dataset.num = num;
+              cellDiv.innerText = num;
+              cellDiv.onclick = () => cellDiv.classList.toggle("marked");
+            } else {
+              cellDiv.className = "cell empty";
+            }
+            rowDiv.appendChild(cellDiv);
+          });
+
+          boardDiv.appendChild(rowDiv);
+        });
+
+        wrapper.appendChild(boardDiv);
+      });
+
+      container.appendChild(wrapper);
+    });
+  }
+
+  function syncAutoMarkCells() {
+    const cells = document.querySelectorAll("#ticketsListContainer .cell[data-num]");
+    cells.forEach(cell => {
+      const num = parseInt(cell.dataset.num, 10);
+      if (calledNumbers.includes(num)) {
+        cell.classList.add("marked");
+      }
+    });
+  }
+
+  function renderCalledBalls(elId, nums) {
+    const el = document.getElementById(elId);
+    el.innerHTML = "";
+    const reversed = nums.slice().reverse();
+    reversed.forEach(n => {
+      const ball = document.createElement("div");
+      ball.className = "ball";
+      ball.innerText = n;
+      el.appendChild(ball);
+    });
+  }
+
+  window.drawNextNumber = async () => {
+    if (calledNumbers.length >= 90) return alert("Đã kêu hết 90 số!");
+    const pool = new Array();
+    for (let i = 1; i <= 90; i++) {
+      if (!calledNumbers.includes(i)) pool.push(i);
+    }
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    const updatedList = calledNumbers.concat(next);
+    await dbPatch("rooms/" + myRoom, { called: updatedList });
+    await syncRoomState();
+  };
+
+  window.claimKinh = async () => {
+    if (!myTickets.length) return;
+    let winningRow = null;
+    let winningTicketIdx = 0;
+
+    for (let t = 0; t < myTickets.length; t++) {
+      for (const board of myTickets[t]) {
+        for (const row of board) {
+          const numsInRow = row.filter(n => n !== null);
+          if (numsInRow.every(n => calledNumbers.includes(n))) {
+            winningRow = numsInRow;
+            winningTicketIdx = t + 1;
+            break;
+          }
+        }
+        if (winningRow) break;
+      }
+      if (winningRow) break;
+    }
+
+    if (winningRow) {
+      await dbPatch("rooms/" + myRoom, {
+        winner: { name: myName, ticketIndex: winningTicketIdx, rowNumbers: winningRow }
+      });
+      await syncRoomState();
+    } else {
+      alert("❌ Chưa đủ 5 số trên cùng 1 hàng ngang ở tờ vé nào cả! Dò kỹ lại nhé.");
+    }
+  };
+
+  window.resetGame = async () => {
+    await dbPatch("rooms/" + myRoom, { called: new Array(), winner: null });
+    document.querySelectorAll("#ticketsListContainer .cell").forEach(c => c.classList.remove("marked"));
+    await syncRoomState();
+  };
+</script>
+</body>
+</html>
