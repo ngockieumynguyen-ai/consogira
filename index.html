@@ -548,7 +548,13 @@
               cellDiv.className = "cell";
               cellDiv.dataset.num = num;
               cellDiv.innerText = num;
-              cellDiv.onclick = () => cellDiv.classList.toggle("marked");
+                            cellDiv.onclick = () => {
+                if (!calledNumbers.includes(num)) {
+                  alert("⚠️ Số " + num + " chưa được hô đâu nha!");
+                  return;
+                }
+                cellDiv.classList.toggle("marked");
+              };
             } else {
               cellDiv.className = "cell empty";
             }
